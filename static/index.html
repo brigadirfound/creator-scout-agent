@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creator Scout Agent</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #12151e;
+      --panel-2: #171b26;
+      --border: #232838;
+      --text: #eef1f7;
+      --muted: #8b93a7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    a { color: #7cb3ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .app {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 980px) { .app { grid-template-columns: 1fr; } }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      gap: 8px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .lang-btn.active { background: var(--accent); color: #fff; }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .preset-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 7px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { color: var(--text); border-color: var(--accent); }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .check-row input { width: auto; }
+    details.llm-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+    details.llm-box summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.llm-box[open] summary { margin-bottom: 10px; color: var(--text); }
+    .llm-fields { display: flex; flex-direction: column; gap: 8px; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+    .btn-ghost {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+    .main {
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-x: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-family: var(--mono); font-size: 21px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .budget-bar {
+      background: linear-gradient(90deg, rgba(59,130,246,0.12), rgba(34,197,94,0.08));
+      border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .budget-stats { display: flex; gap: 20px; flex-wrap: wrap; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .budget-stats b { color: var(--green); }
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
+    .trace-list { display: flex; flex-direction: column; gap: 6px; }
+    .trace-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .b-blue { background: rgba(59,130,246,0.16); color: #93c5fd; }
+    .b-green { background: rgba(34,197,94,0.16); color: #86efac; }
+    .b-amber { background: rgba(245,158,11,0.16); color: #fcd34d; }
+    .b-red { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.approved { border-color: rgba(34,197,94,0.6); }
+    .card.rejected { opacity: 0.58; }
+    .card.blocklisted { border-color: rgba(239,68,68,0.6); opacity: 0.62; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .handle { font-weight: 700; font-size: 15px; }
+    .subline { font-size: 12px; color: var(--muted); }
+    .fit-pill {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(34,197,94,0.14);
+      color: var(--green);
+      border: 1px solid rgba(34,197,94,0.3);
+      white-space: nowrap;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .m-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .m-box .ml { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .m-box .mv { font-size: 13px; font-weight: 600; margin-top: 2px; }
+    .contacts { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono); font-size: 11px; }
+    .contact-chip {
+      background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.3);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .rationale { font-size: 12.5px; color: #cfd5e3; }
+    .pitch {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border-left: 2px solid var(--accent);
+      padding: 7px 9px;
+      border-radius: 0 6px 6px 0;
+    }
+    .evidence-drawer {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .ev-row { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; }
+    .ev-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfd5e3; }
+    .ev-bar-wrap { height: 5px; background: #1d2231; border-radius: 999px; overflow: hidden; margin-top: 3px; }
+    .ev-bar { height: 100%; background: var(--accent); border-radius: 999px; }
+    .ev-num { font-family: var(--mono); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .card-tools { display: flex; gap: 6px; }
+    .mini-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: #93c5fd;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: #fff; }
+    .actions { display: flex; gap: 6px; margin-top: auto; padding-top: 2px; }
+    .act-btn {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .act-btn.approve:hover, .act-btn.approve.active { background: rgba(34,197,94,0.2); border-color: var(--green); color: #86efac; }
+    .act-btn.reject:hover, .act-btn.reject.active { background: rgba(245,158,11,0.2); border-color: var(--amber); color: #fcd34d; }
+    .act-btn.block:hover, .act-btn.block.active { background: rgba(239,68,68,0.2); border-color: var(--red); color: #fca5a5; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filter-bar input { max-width: 240px; padding: 6px 10px; font-size: 12px; }
+    .filter-bar select { max-width: 170px; padding: 6px 10px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    td.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .empty { color: var(--muted); font-size: 13px; padding: 14px 4px; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 999;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Creator Scout Agent</h1>
+        <div class="lang-switch">
+          <button class="lang-btn" id="lang_ru" onclick="setLang('ru')">RU</button>
+          <button class="lang-btn" id="lang_en" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="presets_lbl"></label>
+        <div class="presets">
+          <button class="preset-btn" onclick="applyPreset('yt_demo')" data-i18n="p_yt_demo"></button>
+          <button class="preset-btn" onclick="applyPreset('tg_demo')" data-i18n="p_tg_demo"></button>
+          <button class="preset-btn" onclick="applyPreset('yt_live')" data-i18n="p_yt_live"></button>
+          <button class="preset-btn" onclick="applyPreset('tg_live')" data-i18n="p_tg_live"></button>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label data-i18n="platform_lbl"></label>
+          <select id="platform" onchange="toggleSeedField()">
+            <option value="youtube_shorts">YouTube Shorts</option>
+            <option value="telegram">Telegram</option>
+          </select>
+        </div>
+        <div class="field">
+          <label data-i18n="mode_lbl"></label>
+          <select id="mode">
+            <option value="demo" data-i18n="mode_demo"></option>
+            <option value="live" data-i18n="mode_live"></option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="niche_lbl"></label>
+        <input id="niche" value="gaming" />
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label data-i18n="geo_lbl"></label>
+          <input id="geo" value="RU,KZ,UA" />
+        </div>
+        <div class="field">
+          <label data-i18n="target_lbl"></label>
+          <input id="target_count" type="number" value="4" min="1" max="20" />
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label data-i18n="max_subs_lbl"></label>
+          <input id="max_subscribers" type="number" value="150000" step="10000" />
+        </div>
+        <div class="field">
+          <label data-i18n="min_views_lbl"></label>
+          <input id="min_median_views" type="number" value="5000" step="1000" />
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label data-i18n="max_cpm_lbl"></label>
+          <input id="max_cpm_usd" type="number" value="12" step="1" />
+        </div>
+        <div class="field">
+          <label data-i18n="pricing_lbl"></label>
+          <select id="pricing_model">
+            <option value="cpv_cap" data-i18n="pr_cpv"></option>
+            <option value="hybrid_revshare" data-i18n="pr_hybrid"></option>
+            <option value="fixed" data-i18n="pr_fixed"></option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field hidden" id="seeds_wrap">
+        <label data-i18n="seeds_lbl"></label>
+        <input id="seeds" placeholder="denissexy, ai_newz, dnative" />
+      </div>
+
+      <label class="check-row">
+        <input id="skip_seen" type="checkbox" />
+        <span data-i18n="skip_seen_lbl"></span>
+      </label>
+
+      <details class="llm-box">
+        <summary>
+          <span data-i18n="llm_summary"></span>
+          <span class="badge b-blue" id="llm_badge">OFFLINE</span>
+        </summary>
+        <div class="llm-fields">
+          <input id="llm_api_key" type="password" placeholder="API Key (Groq / OpenRouter / Gemini)" oninput="updateLlmBadge()" />
+          <input id="llm_base_url" value="https://api.groq.com/openai/v1" placeholder="Base URL" />
+          <input id="llm_model" value="llama-3.3-70b-versatile,llama-3.1-8b-instant" placeholder="Models (comma-separated)" />
+        </div>
+      </details>
+
+      <button class="btn btn-primary" id="run_btn" onclick="runAgent()" data-i18n="run_btn"></button>
+      <button class="btn btn-ghost" id="eval_btn" onclick="runEvals()" data-i18n="eval_btn"></button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="tabs">
+          <button class="tab active" id="tab_run" onclick="switchTab('run')" data-i18n="tab_run"></button>
+          <button class="tab" id="tab_memory" onclick="switchTab('memory')" data-i18n="tab_memory"></button>
+          <button class="tab" id="tab_evals" onclick="switchTab('evals')" data-i18n="tab_evals"></button>
+          <button class="tab" id="tab_guide" onclick="switchTab('guide')" data-i18n="tab_guide"></button>
+        </div>
+        <div id="export_bar" class="tabs hidden">
+          <button class="btn btn-ghost" onclick="downloadCsv()" data-i18n="dl_csv"></button>
+          <button class="btn btn-ghost" onclick="copyDigest()" data-i18n="copy_digest"></button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="label" data-i18n="k_short_l"></div><div class="val" id="k_short">-</div></div>
+        <div class="kpi"><div class="label" data-i18n="k_block_l"></div><div class="val" id="k_block" style="color:var(--red)">-</div></div>
+        <div class="kpi"><div class="label" data-i18n="k_iter_l"></div><div class="val" id="k_iter">-</div></div>
+        <div class="kpi"><div class="label" data-i18n="k_skip_l"></div><div class="val" id="k_skip">-</div></div>
+        <div class="kpi"><div class="label" data-i18n="k_appr_l"></div><div class="val" id="k_appr" style="color:var(--green)">0</div></div>
+      </div>
+
+      <div id="budget_bar" class="budget-bar hidden">
+        <strong id="budget_title"></strong>
+        <div class="budget-stats" id="budget_stats"></div>
+      </div>
+
+      <section id="view_run">
+        <div class="section" style="margin-bottom:16px">
+          <div class="section-head">
+            <h2 data-i18n="trace_h"></h2>
+            <span class="subline" id="run_meta"></span>
+          </div>
+          <div class="trace-list" id="trace_list"></div>
+        </div>
+
+        <div class="section" style="margin-bottom:16px">
+          <div class="section-head">
+            <h2 data-i18n="shortlist_h"></h2>
+            <span class="subline" data-i18n="shortlist_sub"></span>
+          </div>
+          <div class="cards" id="shortlist_cards"></div>
+        </div>
+
+        <div class="section" style="margin-bottom:16px">
+          <div class="section-head">
+            <h2 data-i18n="blocklist_h"></h2>
+            <span class="subline" data-i18n="blocklist_sub"></span>
+          </div>
+          <div id="blocklist_run"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2 data-i18n="rejected_h"></h2>
+          </div>
+          <div id="rejected_run"></div>
+        </div>
+      </section>
+
+      <section id="view_memory" class="hidden">
+        <div class="section" style="margin-bottom:16px">
+          <div class="section-head">
+            <h2 data-i18n="mem_block_h"></h2>
+            <button class="btn btn-ghost" onclick="loadMemory()" data-i18n="refresh_btn"></button>
+          </div>
+          <div id="mem_blocklist"></div>
+        </div>
+        <div class="section" style="margin-bottom:16px">
+          <div class="section-head">
+            <h2 data-i18n="mem_creators_h"></h2>
+            <div class="filter-bar">
+              <input id="mem_search" oninput="renderMemoryTables()" />
+              <select id="mem_status_filter" onchange="renderMemoryTables()">
+                <option value="all" data-i18n="flt_all"></option>
+                <option value="approved" data-i18n="flt_approved"></option>
+                <option value="pending" data-i18n="flt_pending"></option>
+                <option value="rejected" data-i18n="flt_rejected"></option>
+                <option value="blocklisted" data-i18n="flt_block"></option>
+              </select>
+            </div>
+          </div>
+          <div id="mem_creators"></div>
+        </div>
+        <div class="section">
+          <div class="section-head">
+            <h2 data-i18n="mem_runs_h"></h2>
+          </div>
+          <div id="mem_runs"></div>
+        </div>
+      </section>
+
+      <section id="view_evals" class="hidden">
+        <div class="section">
+          <div class="section-head">
+            <h2 data-i18n="eval_h"></h2>
+            <span class="subline" id="eval_summary"></span>
+          </div>
+          <div id="eval_table"></div>
+        </div>
+      </section>
+
+      <section id="view_guide" class="hidden">
+        <div class="section" style="margin-bottom:16px">
+          <div class="section-head">
+            <h2 data-i18n="guide_h"></h2>
+            <span class="subline" data-i18n="guide_sub"></span>
+          </div>
+          <div id="guide_steps" class="cards"></div>
+        </div>
+        <div class="section">
+          <div class="section-head">
+            <h2 data-i18n="guide_glossary_h"></h2>
+          </div>
+          <div id="guide_glossary"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const I18N = {
+      ru: {
+        presets_lbl: "Быстрые пресеты",
+        p_yt_demo: "YT Гейминг (Демо)",
+        p_tg_demo: "TG Каналы (Демо)",
+        p_yt_live: "Живой YouTube CS2",
+        p_tg_live: "Живой TG (AI/Медиа)",
+        platform_lbl: "Площадка",
+        mode_lbl: "Режим",
+        mode_demo: "Демо (Офлайн)",
+        mode_live: "Живой (Интернет)",
+        niche_lbl: "Ниша кампании",
+        geo_lbl: "Целевое ГЕО",
+        target_lbl: "Цель (авторов)",
+        max_subs_lbl: "Макс. подписчиков",
+        min_views_lbl: "Мин. медиана просм.",
+        max_cpm_lbl: "Макс. CPM (USD)",
+        pricing_lbl: "Модель оплаты",
+        pr_cpv: "За просмотры + кэп",
+        pr_hybrid: "Гибрид + RevShare",
+        pr_fixed: "Фикс за пост",
+        seeds_lbl: "Стартовые TG-каналы",
+        skip_seen_lbl: "Пропускать уже проверенных (из SQLite)",
+        llm_summary: "Настройки LLM (опционально)",
+        run_btn: "Запустить агента",
+        running_btn: "Агент работает...",
+        eval_btn: "Прогнать авто-эвалы",
+        tab_run: "Запуск и шортлист",
+        tab_memory: "Память SQLite и бан-лист",
+        tab_evals: "Отчёт по эвалам",
+        tab_guide: "Как это работает",
+        guide_h: "Как устроен автономный цикл агента",
+        guide_sub: "Понятная схема: от твоего брифа до готовых контактов и эвалов",
+        guide_glossary_h: "Словарь метрик и шпаргалка для презентации на созвоне",
+        dl_csv: "Скачать CSV (Google Sheets)",
+        copy_digest: "Копировать TG-дайджест",
+        k_short_l: "Шортлист",
+        k_block_l: "Поймано фрода",
+        k_iter_l: "Итерации",
+        k_skip_l: "Пропуск из памяти",
+        k_appr_l: "Утверждено",
+        trace_h: "Ход работы агента (Оркестрация)",
+        trace_idle: "Нажми «Запустить агента» для старта цикла ресёрча",
+        trace_empty: "Активного запуска пока нет. Выбери пресет слева (например, «YT Гейминг» или «TG Каналы») и запусти агента.",
+        shortlist_h: "Шортлист: чекпоинт решения человека",
+        shortlist_sub: "Кнопки Утвердить / Отклонить / В бан сразу сохраняют решение в SQLite",
+        shortlist_empty: "Отобранные авторы появятся здесь.",
+        shortlist_zero: "0 авторов прошли все жёсткие фильтры. Попробуй поднять Макс. CPM или снизить Мин. просмотры.",
+        blocklist_h: "Авто-бан (сработал антифрод)",
+        blocklist_sub: "Навсегда записаны в бан-лист SQLite, повторные запуски их пропустят",
+        blocklist_none: "В этом запуске каналы с высоким риском накрутки не встретились (либо уже пропущены через память).",
+        rejected_h: "Отсеяны по лимитам (CPM / ГЕО / Ниша)",
+        rejected_none: "Отсеянных кандидатов нет.",
+        mem_block_h: "Постоянный бан-лист фрода (SQLite)",
+        mem_block_empty: "Бан-лист пока пуст.",
+        mem_creators_h: "Все проверенные авторы и контакты (SQLite)",
+        mem_creators_empty: "База пока пуста.",
+        mem_runs_h: "История запусков кампаний",
+        mem_runs_empty: "Запусков ещё не было.",
+        refresh_btn: "Обновить",
+        flt_all: "Все статусы",
+        flt_approved: "Утверждены",
+        flt_pending: "Ждут решения",
+        flt_rejected: "Отклонены",
+        flt_block: "В бан-листе",
+        search_ph: "Поиск по @нику, нише или контакту...",
+        eval_h: "Автоматическая проверка качества (Eval Suite)",
+        eval_idle: "Нажми «Прогнать авто-эвалы», чтобы проверить точность, антифрод, память и ретраи",
+        eval_empty: "Эвалы ещё не запускались.",
+        btn_approve: "Утвердить",
+        btn_reject: "Отклонить",
+        btn_block: "В бан",
+        btn_copy_dm: "Копировать оффер в ЛС",
+        btn_evidence: "Посты / Видео",
+        btn_unblock: "Разбанить",
+        m_subs: "Сабы",
+        m_med: "Медиана",
+        m_cpm: "CPM",
+        budget_approved_lbl: "Экономика утверждённых авторов",
+        budget_short_lbl: "Прогноз по всему шортлисту",
+        b_est_budget: "Тест-бюджет",
+        b_est_views: "Ожид. просмотры",
+        b_blended_cpm: "Средний CPM",
+        t_channel: "Канал",
+        t_subs: "Сабы",
+        t_med: "Медиана",
+        t_risk: "Риск",
+        t_cpm: "CPM",
+        t_reason: "Причина / Флаги",
+        t_handle: "Ник",
+        t_added: "Добавлен",
+        t_platform: "Площадка",
+        t_contacts: "Контакты",
+        t_status: "Статус",
+        t_niche: "Ниша",
+        t_short: "Шортлист",
+        t_block: "Бан",
+        t_iter: "Итер.",
+        t_date: "Дата",
+        t_scenario: "Сценарий",
+        t_verdict: "Вердикт",
+        t_prec: "Точность",
+        t_fraud: "Антифрод",
+        t_budg: "Бюджет",
+        t_notes: "Детали",
+        toast_dm: "Готовый текст в ЛС скопирован!",
+        toast_digest: "Telegram-дайджест скопирован!",
+        toast_saved: "Сохранено в SQLite: ",
+        toast_unblocked: "Убрано из бан-листа",
+        toast_preset: "Применён пресет: ",
+      },
+      en: {
+        presets_lbl: "Quick Presets",
+        p_yt_demo: "YT Gaming Demo",
+        p_tg_demo: "TG Channels Demo",
+        p_yt_live: "Live YouTube CS2",
+        p_tg_live: "Live TG (AI/Media)",
+        platform_lbl: "Platform",
+        mode_lbl: "Mode",
+        mode_demo: "Demo (Offline)",
+        mode_live: "Live (Real Web)",
+        niche_lbl: "Campaign Niche",
+        geo_lbl: "Target GEO",
+        target_lbl: "Shortlist Goal",
+        max_subs_lbl: "Max Subscribers",
+        min_views_lbl: "Min Med Views",
+        max_cpm_lbl: "Max CPM (USD)",
+        pricing_lbl: "Pricing Model",
+        pr_cpv: "CPV + Cap",
+        pr_hybrid: "Hybrid + RevShare",
+        pr_fixed: "Fixed Post",
+        seeds_lbl: "Seed TG Channels",
+        skip_seen_lbl: "Skip creators already seen in SQLite",
+        llm_summary: "LLM Settings (optional)",
+        run_btn: "Run Autonomous Agent",
+        running_btn: "Agent Running...",
+        eval_btn: "Run Eval Benchmarks",
+        tab_run: "Active Run & Shortlist",
+        tab_memory: "SQLite Memory & Blocklist",
+        tab_evals: "Eval Scorecard",
+        tab_guide: "How It Works",
+        guide_h: "How the Autonomous Agent Loop Works",
+        guide_sub: "From campaign brief to vetted contacts, SQLite memory, and evals",
+        guide_glossary_h: "Metric Glossary & 30-Second Pitch",
+        dl_csv: "Download CSV (Google Sheets)",
+        copy_digest: "Copy Telegram Digest",
+        k_short_l: "Shortlist",
+        k_block_l: "Fraud Caught",
+        k_iter_l: "Iterations",
+        k_skip_l: "Memory Skips",
+        k_appr_l: "Human Approved",
+        trace_h: "Autonomous Execution Trace",
+        trace_idle: 'Click "Run Autonomous Agent" to start a scouting cycle',
+        trace_empty: 'No active run yet. Pick a preset on the left (e.g. "YT Gaming Demo" or "TG Channels Demo") and run the agent.',
+        shortlist_h: "Shortlist: Human Decision Checkpoint",
+        shortlist_sub: "Approve / Reject / Blocklist writes directly to SQLite memory",
+        shortlist_empty: "Shortlisted creators will appear here.",
+        shortlist_zero: "0 creators passed all hard constraints. Try raising Max CPM or lowering Min Views.",
+        blocklist_h: "Auto-Blocklisted (Anti-Fraud Triggered)",
+        blocklist_sub: "Permanently saved to SQLite blocklist so future runs skip them",
+        blocklist_none: "No new high-risk fraud channels in this run (or already skipped via memory).",
+        rejected_h: "Filtered Out (Budget / GEO / Niche Caps)",
+        rejected_none: "No filtered-out candidates.",
+        mem_block_h: "Permanent Fraud Blocklist (SQLite)",
+        mem_block_empty: "Blocklist is empty.",
+        mem_creators_h: "All Inspected Creators & Contacts (SQLite)",
+        mem_creators_empty: "No creators stored yet.",
+        mem_runs_h: "Campaign Run History",
+        mem_runs_empty: "No runs recorded yet.",
+        refresh_btn: "Refresh",
+        flt_all: "All statuses",
+        flt_approved: "Approved",
+        flt_pending: "Pending",
+        flt_rejected: "Rejected",
+        flt_block: "Blocklisted",
+        search_ph: "Search @handle, niche, or contact...",
+        eval_h: "Automated Agent Eval Suite",
+        eval_idle: 'Press "Run Eval Benchmarks" to score precision, fraud catch, memory, and retry loop',
+        eval_empty: "Not run yet.",
+        btn_approve: "Approve",
+        btn_reject: "Reject",
+        btn_block: "Blocklist",
+        btn_copy_dm: "Copy Outreach DM",
+        btn_evidence: "Posts / Videos",
+        btn_unblock: "Unblock",
+        m_subs: "Subs",
+        m_med: "Med Views",
+        m_cpm: "Est CPM",
+        budget_approved_lbl: "Approved Creators Economics",
+        budget_short_lbl: "Projected Full Shortlist",
+        b_est_budget: "Test Budget",
+        b_est_views: "Expected Views",
+        b_blended_cpm: "Blended CPM",
+        t_channel: "Channel",
+        t_subs: "Subs",
+        t_med: "Med Views",
+        t_risk: "Risk",
+        t_cpm: "Est CPM",
+        t_reason: "Reason / Flags",
+        t_handle: "Handle",
+        t_added: "Added",
+        t_platform: "Platform",
+        t_contacts: "Contacts",
+        t_status: "Status",
+        t_niche: "Niche",
+        t_short: "Shortlist",
+        t_block: "Blocked",
+        t_iter: "Iter.",
+        t_date: "Date",
+        t_scenario: "Scenario",
+        t_verdict: "Verdict",
+        t_prec: "Precision",
+        t_fraud: "Fraud Catch",
+        t_budg: "Budget OK",
+        t_notes: "Notes",
+        toast_dm: "Outreach DM copied to clipboard!",
+        toast_digest: "Telegram digest copied!",
+        toast_saved: "Saved to SQLite: ",
+        toast_unblocked: "Removed from blocklist",
+        toast_preset: "Preset applied: ",
+      },
+    };
+
+    let lang = localStorage.getItem("csa_lang") || "ru";
+    let currentRun = null;
+    let lastMemoryData = null;
+    let lastEvalData = null;
+    const expandedEvidence = new Set();
+
+    function t(key) { return (I18N[lang] && I18N[lang][key]) || key; }
+
+    function setLang(next) {
+      lang = next === "en" ? "en" : "ru";
+      localStorage.setItem("csa_lang", lang);
+      document.documentElement.lang = lang;
+      document.getElementById("lang_ru").classList.toggle("active", lang === "ru");
+      document.getElementById("lang_en").classList.toggle("active", lang === "en");
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.getElementById("mem_search").placeholder = t("search_ph");
+      if (currentRun) {
+        renderRun(currentRun);
+      } else {
+        document.getElementById("run_meta").textContent = t("trace_idle");
+        document.getElementById("trace_list").innerHTML = `<div class="empty">${esc(t("trace_empty"))}</div>`;
+        document.getElementById("shortlist_cards").innerHTML = `<div class="empty">${esc(t("shortlist_empty"))}</div>`;
+        document.getElementById("blocklist_run").innerHTML = `<div class="empty">${esc(t("blocklist_none"))}</div>`;
+        document.getElementById("rejected_run").innerHTML = `<div class="empty">${esc(t("rejected_none"))}</div>`;
+      }
+      if (lastMemoryData) renderMemoryTables();
+      if (lastEvalData) renderEvalTable(lastEvalData);
+      else {
+        document.getElementById("eval_summary").textContent = t("eval_idle");
+        document.getElementById("eval_table").innerHTML = `<div class="empty">${esc(t("eval_empty"))}</div>`;
+      }
+      renderGuide();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function updateLlmBadge() {
+      const hasKey = Boolean(document.getElementById("llm_api_key").value.trim());
+      const badge = document.getElementById("llm_badge");
+      badge.textContent = hasKey ? "LIVE LLM" : "OFFLINE";
+      badge.className = "badge " + (hasKey ? "b-green" : "b-blue");
+    }
+
+    function toggleSeedField() {
+      const isTg = document.getElementById("platform").value === "telegram";
+      document.getElementById("seeds_wrap").classList.toggle("hidden", !isTg);
+    }
+
+    function applyPreset(name) {
+      if (name === "yt_demo") {
+        document.getElementById("platform").value = "youtube_shorts";
+        document.getElementById("mode").value = "demo";
+        document.getElementById("niche").value = "gaming";
+        document.getElementById("geo").value = "RU,KZ,UA";
+        document.getElementById("target_count").value = 4;
+        document.getElementById("max_subscribers").value = 150000;
+        document.getElementById("min_median_views").value = 5000;
+        document.getElementById("max_cpm_usd").value = 12;
+      } else if (name === "tg_demo") {
+        document.getElementById("platform").value = "telegram";
+        document.getElementById("mode").value = "demo";
+        document.getElementById("niche").value = "ai gaming";
+        document.getElementById("geo").value = "RU,KZ";
+        document.getElementById("target_count").value = 3;
+        document.getElementById("max_subscribers").value = 100000;
+        document.getElementById("min_median_views").value = 3000;
+        document.getElementById("max_cpm_usd").value = 15;
+        document.getElementById("seeds").value = "";
+      } else if (name === "yt_live") {
+        document.getElementById("platform").value = "youtube_shorts";
+        document.getElementById("mode").value = "live";
+        document.getElementById("niche").value = "cs2 shorts";
+        document.getElementById("geo").value = "RU,KZ";
+        document.getElementById("target_count").value = 3;
+        document.getElementById("max_subscribers").value = 500000;
+        document.getElementById("min_median_views").value = 1000;
+        document.getElementById("max_cpm_usd").value = 15;
+      } else if (name === "tg_live") {
+        document.getElementById("platform").value = "telegram";
+        document.getElementById("mode").value = "live";
+        document.getElementById("niche").value = "ai";
+        document.getElementById("geo").value = "RU,KZ";
+        document.getElementById("target_count").value = 3;
+        document.getElementById("max_subscribers").value = 400000;
+        document.getElementById("min_median_views").value = 1000;
+        document.getElementById("max_cpm_usd").value = 20;
+        document.getElementById("seeds").value = "denissexy, ai_newz, seeallochnaya, dnative";
+      }
+      toggleSeedField();
+      showToast(t("toast_preset") + name);
+    }
+
+    function switchTab(tab) {
+      ["run", "memory", "evals", "guide"].forEach(id => {
+        document.getElementById("tab_" + id).classList.toggle("active", id === tab);
+        document.getElementById("view_" + id).classList.toggle("hidden", id !== tab);
+      });
+      if (tab === "memory") loadMemory();
+      if (tab === "guide") renderGuide();
+    }
+
+    function humanizeFlags(raw) {
+      if (!raw) return "";
+      if (lang !== "ru") return raw;
+      const map = [
+        ["severe_dead_or_botted_subs", "Мёртвые/накрученные сабы"],
+        ["dead_or_botted_subs", "Слабый охват к сабам"],
+        ["botted_views_low_er", "Накрутка просмотров (низкий ER)"],
+        ["zero_comments_on_high_views", "0 комментариев при больших просмотрах"],
+        ["single_spike_distortion", "Искажение одним залётным роликом"],
+        ["inactive_channel", "Канал давно не обновлялся"],
+        ["dead_or_botted_tg_channel", "Мёртвый/ботовый TG-канал"],
+        ["low_tg_reach", "Низкая охватность TG (ERR)"],
+        ["inflated_tg_views", "Аномально накрученные просмотры TG"],
+        ["single_post_boost_spike", "Скачок накрутки на одном посте"],
+        ["inactive_tg_channel", "TG-канал заброшен"],
+        ["over_sub_cap", "Выше лимита подписчиков"],
+        ["below_min_views", "Просмотры ниже минимума"],
+        ["below_min_er", "Вовлечённость ниже минимума"],
+        ["over_cpm_cap", "CPM выше лимита"],
+        ["geo_mismatch", "Нецелевое ГЕО"],
+      ];
+      let out = String(raw);
+      for (const [k, v] of map) out = out.split(k).join(v);
+      return out;
+    }
+
+    function humanizePhase(phase) {
+      if (lang !== "ru") return phase;
+      return ({ plan: "план", discover: "поиск", self_check: "самопроверка" })[phase] || phase;
+    }
+
+    function renderGuide() {
+      const steps = lang === "ru" ? [
+        ["1. Планировщик (Plan)", "Берёт твой бриф (ниша, ГЕО, лимит CPM) и сам формулирует поисковые запросы. Если на 1-м круге годных авторов мало, сам придумывает новые запросы на 2-й и 3-й круг."],
+        ["2. Инструменты поиска (YouTube / Telegram)", "Без платных API тянет живые каналы: в YouTube берёт реальных сабов, @handle, последние видео и контакты из описания; в Telegram парсит t.me/s/ и сам ползёт по ссылкам на соседние каналы."],
+        ["3. Память на SQLite (Memory)", "Помнит всех, кого уже проверял раньше. Если канал попал в бан-лист за ботов или ты уже отклонил его вчера, агент больше не тратит на него время и токены."],
+        ["4. Антифрод и CPM-математика (Audit)", "Считает медиану (а не среднее!), чтобы 1 случайный залёт не обманул. Ловит мёртвых сабов, купленные просмотры с нулём комментов, накрутку ERR в TG и считает адекватный бюджет."],
+        ["5. Оценка + Чекпоинт человека", "LLM (или быстрый офлайн-движок) выставляет скор 0-100, пишет готовый оффер в ЛС и приносит шортлист тебе на кнопки Утвердить / В бан. Итог уходит в CSV и Telegram-дайджест."],
+      ] : [
+        ["1. Planner (Plan)", "Takes your campaign brief (niche, GEO, max CPM) and generates search queries. If iteration 1 returns too few qualified creators, it expands queries automatically on retries."],
+        ["2. Discovery Tools (YouTube / Telegram)", "Zero-API-key fetchers: pulls real YouTube subscribers, handles, RSS video history, and bio TG/email contacts; on Telegram parses t.me/s/ and graph-crawls linked channels."],
+        ["3. Persistent Memory (SQLite)", "Stores every audited creator, past runs, human decisions, and a permanent fraud blocklist so dead or botted channels are automatically skipped in future campaigns."],
+        ["4. Deterministic Anti-Fraud & CPM", "Uses median views instead of averages so one viral fluke cannot fool pricing. Flags dead subscriber bases, botted views with zero comments, abnormal Telegram ERR, and over-cap CPM."],
+        ["5. Scoring + Human Decision Checkpoint", "Scores fit 0-100, drafts a ready-to-paste outreach DM, and hands off a clean shortlist for Approve / Blocklist decisions, Google Sheets CSV export, and Telegram digest."],
+      ];
+
+      document.getElementById("guide_steps").innerHTML = steps.map(([title, body]) => `
+        <div class="card">
+          <div class="handle">${esc(title)}</div>
+          <div class="rationale">${esc(body)}</div>
+        </div>
+      `).join("");
+
+      const gloss = lang === "ru" ? [
+        ["Медиана просмотров", "Среднее число по центру ряда последних роликов. Если у блогера 1 ролик случайно набрал 300k, а остальные 4 по 900, медиана покажет честные 900, а не фейковые 60k."],
+        ["ER (YouTube) / ERR (Telegram)", "На YouTube: (лайки + комменты) / просмотры (живой канал обычно >1.5-5%). В Telegram: медиана просмотров поста / подписчики (живой канал 12-45%; ниже 5% обычно боты, выше 180% накрутка просмотров)."],
+        ["CPM (Cost Per Mille)", "Стоимость 1 000 просмотров в USD. Агент сам считает реальный CPM и режет каналы, которые дороже твоего лимита."],
+        ["Авто-эвалы (Eval Suite)", "5 автоматических проверок с подставными ловушками (боты, дорогой CPM, чужое ГЕО, повторный прогон памяти). Доказывает работодателям, что агент реально проверяет своё качество."],
+        ["Как рассказать на созвоне за 30 сек", "«Сделал автономного AI-агента на Python и SQLite, который закрывает 4-6 часов ручного поиска блогеров в YouTube и Telegram. Он сам планирует запросы, тянет статистику и контакты без платных API, отсекает накрутку по медиане и ERR, запоминает бан-лист в SQLite, сам добирает базу при нехватке и выводит шортлист в веб-дашборд с готовыми офферами в ЛС, CSV и 5/5 авто-эвалами.»"],
+      ] : [
+        ["Median Views", "Middle value of recent videos/posts so a single lucky viral video cannot inflate pricing."],
+        ["ER (YouTube) / ERR (Telegram)", "YouTube: (likes + comments) / views (healthy >1.5-5%). Telegram: median post views / subscribers (healthy 12-45%; <5% dead/botted, >180% boosted views)."],
+        ["CPM (Cost Per Mille)", "Cost per 1,000 views in USD. The agent enforces your brief's max CPM cap automatically."],
+        ["Eval Suite", "5 automated benchmark scenarios testing precision, fraud catch rate, budget caps, retry loop, and SQLite memory reuse on every CI push."],
+        ["30-Second Interview Pitch", '"Built an autonomous Python + SQLite AI research agent that replaces 4-6 hours of manual YouTube/Telegram creator scouting: multi-step planning with retry expansion, zero-API live contact/stats extraction, deterministic anti-fraud, persistent blocklist memory, an interactive web checkpoint, and 5/5 automated evals."'],
+      ];
+
+      document.getElementById("guide_glossary").innerHTML =
+        `<table><tbody>` +
+        gloss.map(([k, v]) => `<tr><td style="width:230px;font-weight:700;color:#93c5fd">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") +
+        `</tbody></table>`;
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    }
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString(lang === "ru" ? "ru-RU" : "en-US"); }
+
+    async function runAgent() {
+      const btn = document.getElementById("run_btn");
+      btn.disabled = true;
+      btn.textContent = t("running_btn");
+      switchTab("run");
+      try {
+        const payload = {
+          platform: document.getElementById("platform").value,
+          mode: document.getElementById("mode").value,
+          niche: document.getElementById("niche").value,
+          geo: document.getElementById("geo").value,
+          target_count: Number(document.getElementById("target_count").value),
+          max_subscribers: Number(document.getElementById("max_subscribers").value),
+          min_median_views: Number(document.getElementById("min_median_views").value),
+          max_cpm_usd: Number(document.getElementById("max_cpm_usd").value),
+          pricing_model: document.getElementById("pricing_model").value,
+          seeds: document.getElementById("seeds").value,
+          skip_seen: document.getElementById("skip_seen").checked,
+          ui_lang: lang,
+          llm_api_key: document.getElementById("llm_api_key").value,
+          llm_base_url: document.getElementById("llm_base_url").value,
+          llm_model: document.getElementById("llm_model").value,
+        };
+        const resp = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        currentRun = data;
+        renderRun(data);
+        showToast(`${data.shortlist_count} -> ${t("k_short_l")}, ${data.newly_blocklisted_count} -> ${t("k_block_l")}`);
+      } catch (err) {
+        showToast("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("run_btn");
+      }
+    }
+
+    function renderBudgetBar(data) {
+      const bar = document.getElementById("budget_bar");
+      const list = data.shortlist || [];
+      if (!list.length) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      const approved = list.filter(c => c.human_status === "approved");
+      const activeSet = approved.length ? approved : list;
+      const totalBudget = activeSet.reduce((acc, c) => acc + Number(c.suggested_price_usd || 0), 0);
+      const totalViews = activeSet.reduce((acc, c) => acc + Number(c.median_views || 0), 0);
+      const blendedCpm = totalViews > 0 ? (totalBudget / totalViews) * 1000 : 0;
+
+      document.getElementById("budget_title").textContent =
+        (approved.length ? `${t("budget_approved_lbl")} (${approved.length})` : `${t("budget_short_lbl")} (${list.length})`);
+      document.getElementById("budget_stats").innerHTML = `
+        <span>${t("b_est_budget")}: <b>$${Math.round(totalBudget).toLocaleString()}</b></span>
+        <span>${t("b_est_views")}: <b>${fmtNum(totalViews)}</b></span>
+        <span>${t("b_blended_cpm")}: <b>$${blendedCpm.toFixed(1)}</b></span>
+      `;
+    }
+
+    function toggleEvidence(creatorId) {
+      if (expandedEvidence.has(creatorId)) expandedEvidence.delete(creatorId);
+      else expandedEvidence.add(creatorId);
+      if (currentRun) renderRun(currentRun);
+    }
+
+    async function copyCreatorDm(creatorId) {
+      if (!currentRun) return;
+      const item = (currentRun.shortlist || []).find(c => c.creator_id === creatorId);
+      if (!item || !item.outreach_dm) return;
+      await navigator.clipboard.writeText(item.outreach_dm);
+      showToast(t("toast_dm"));
+    }
+
+    function renderRun(data) {
+      document.getElementById("export_bar").classList.remove("hidden");
+      document.getElementById("k_short").textContent = data.shortlist_count + "/" + data.brief.target_count;
+      document.getElementById("k_block").textContent = data.newly_blocklisted_count;
+      document.getElementById("k_iter").textContent = data.iterations_run;
+      document.getElementById("k_skip").textContent = data.skipped_from_memory_count;
+      document.getElementById("k_appr").textContent = data.memory_stats.human_approved;
+      document.getElementById("run_meta").textContent =
+        `${data.run_id} · ${data.llm_mode || "offline"} · ${data.queries_used.join(", ")}`;
+
+      renderBudgetBar(data);
+
+      const traceHtml = (data.trace || []).map(step => {
+        const cls = step.phase === "plan" ? "b-blue" : step.phase === "discover" ? "b-amber" : "b-green";
+        const iterLbl = lang === "ru" ? `шаг ${step.iteration}` : `iter ${step.iteration}`;
+        return `<div class="trace-item"><span class="badge ${cls}">${iterLbl} · ${esc(humanizePhase(step.phase))}</span><span>${esc(step.detail)}</span></div>`;
+      }).join("");
+      document.getElementById("trace_list").innerHTML = traceHtml || `<div class="empty">${esc(t("trace_empty"))}</div>`;
+
+      const erLabel = data.brief.platform === "telegram" ? "ERR" : "ER";
+      const cardsHtml = (data.shortlist || []).map(c => {
+        const contacts = [];
+        if (c.contact_tg) contacts.push(`<span class="contact-chip">TG ${esc(c.contact_tg)}</span>`);
+        if (c.contact_email) contacts.push(`<span class="contact-chip">${esc(c.contact_email)}</span>`);
+        const st = c.human_status || "pending";
+        const vids = c.recent_videos || [];
+        const maxV = Math.max(1, ...vids.map(v => Number(v.views || 0)));
+        const isOpen = expandedEvidence.has(c.creator_id);
+        const evidenceHtml = isOpen && vids.length ? `
+          <div class="evidence-drawer">
+            ${vids.slice(0, 6).map(v => {
+              const pct = Math.max(6, Math.round((Number(v.views || 0) / maxV) * 100));
+              return `<div class="ev-row">
+                <div>
+                  <div class="ev-title">${esc(v.title)}</div>
+                  <div class="ev-bar-wrap"><div class="ev-bar" style="width:${pct}%"></div></div>
+                </div>
+                <div class="ev-num">${fmtNum(v.views)}</div>
+              </div>`;
+            }).join("")}
+          </div>
+        ` : "";
+
+        return `
+          <div class="card ${esc(st)}">
+            <div class="card-top">
+              <div>
+                <div class="handle"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.handle)}</a></div>
+                <div class="subline">${esc(c.name)} · ${esc(c.geo)} · ${esc(c.platform)}</div>
+              </div>
+              <div class="fit-pill">${c.fit_score}/100</div>
+            </div>
+            <div class="metrics-grid">
+              <div class="m-box"><div class="ml">${t("m_subs")}</div><div class="mv">${fmtNum(c.subscribers)}</div></div>
+              <div class="m-box"><div class="ml">${t("m_med")}</div><div class="mv">${fmtNum(c.median_views)}</div></div>
+              <div class="m-box"><div class="ml">${erLabel}</div><div class="mv">${c.engagement_rate_pct}%</div></div>
+              <div class="m-box"><div class="ml">${t("m_cpm")}</div><div class="mv">$${c.est_cpm_usd}</div></div>
+            </div>
+            ${contacts.length ? `<div class="contacts">${contacts.join("")}</div>` : ""}
+            <div class="rationale">${esc(c.rationale)}</div>
+            <div class="pitch">${esc(c.outreach_angle)}</div>
+            ${evidenceHtml}
+            <div class="card-tools">
+              <button class="mini-btn" onclick="copyCreatorDm('${esc(c.creator_id)}')">${t("btn_copy_dm")}</button>
+              <button class="mini-btn" onclick="toggleEvidence('${esc(c.creator_id)}')">${t("btn_evidence")} (${vids.length})</button>
+            </div>
+            <div class="actions">
+              <button class="act-btn approve ${st === "approved" ? "active" : ""}" onclick="setDecision('${esc(c.creator_id)}','approved')">${t("btn_approve")}</button>
+              <button class="act-btn reject ${st === "rejected" ? "active" : ""}" onclick="setDecision('${esc(c.creator_id)}','rejected')">${t("btn_reject")}</button>
+              <button class="act-btn block ${st === "blocklisted" ? "active" : ""}" onclick="setDecision('${esc(c.creator_id)}','blocklisted')">${t("btn_block")}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("shortlist_cards").innerHTML =
+        cardsHtml || `<div class="empty">${esc(t("shortlist_zero"))}</div>`;
+
+      document.getElementById("blocklist_run").innerHTML = renderAuditTable(data.newly_blocklisted, true);
+      document.getElementById("rejected_run").innerHTML = renderAuditTable(data.rejected, false);
+    }
+
+    function renderAuditTable(items, isFraud) {
+      if (!items || !items.length) {
+        return `<div class="empty">${esc(isFraud ? t("blocklist_none") : t("rejected_none"))}</div>`;
+      }
+      return `<table><thead><tr><th>${t("t_channel")}</th><th>${t("t_subs")}</th><th>${t("t_med")}</th><th>${t("t_risk")}</th><th>${t("t_cpm")}</th><th>${t("t_reason")}</th></tr></thead><tbody>` +
+        items.map(c => `<tr>
+          <td><a href="${esc(c.url)}" target="_blank">${esc(c.handle)}</a></td>
+          <td class="mono">${fmtNum(c.subscribers)}</td>
+          <td class="mono">${fmtNum(c.median_views)}</td>
+          <td class="mono"><span class="badge ${c.fraud_risk >= 0.55 ? "b-red" : "b-amber"}">${c.fraud_risk}</span></td>
+          <td class="mono">$${c.est_cpm_usd}</td>
+          <td>${esc(humanizeFlags(c.fraud_flags || c.rationale))}</td>
+        </tr>`).join("") + `</tbody></table>`;
+    }
+
+    async function setDecision(creatorId, status) {
+      const resp = await fetch("/api/decision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ creator_id: creatorId, human_status: status }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        document.getElementById("k_appr").textContent = data.memory_stats.human_approved;
+        if (currentRun) {
+          currentRun.shortlist.forEach(c => { if (c.creator_id === creatorId) c.human_status = status; });
+          currentRun.memory_stats = data.memory_stats;
+          renderRun(currentRun);
+        }
+        showToast(t("toast_saved") + status);
+      }
+    }
+
+    async function loadMemory() {
+      const resp = await fetch("/api/memory");
+      lastMemoryData = await resp.json();
+      document.getElementById("k_appr").textContent = lastMemoryData.stats.human_approved;
+      renderMemoryTables();
+    }
+
+    function renderMemoryTables() {
+      if (!lastMemoryData) return;
+      const bl = lastMemoryData.blocklist || [];
+      document.getElementById("mem_blocklist").innerHTML = bl.length
+        ? `<table><thead><tr><th>${t("t_handle")}</th><th>${t("t_reason")}</th><th>${t("t_added")}</th><th></th></tr></thead><tbody>` +
+          bl.map(b => `<tr>
+            <td class="mono">${esc(b.handle)}</td>
+            <td>${esc(b.reason)}</td>
+            <td class="mono">${esc((b.added_at || "").slice(0, 19))}</td>
+            <td><button class="btn btn-ghost" style="padding:4px 8px;font-size:11px" onclick="unblock('${esc(b.creator_id)}')">${t("btn_unblock")}</button></td>
+          </tr>`).join("") + `</tbody></table>`
+        : `<div class="empty">${esc(t("mem_block_empty"))}</div>`;
+
+      const q = (document.getElementById("mem_search").value || "").trim().toLowerCase();
+      const flt = document.getElementById("mem_status_filter").value;
+      const cr = (lastMemoryData.creators || []).filter(c => {
+        if (flt !== "all" && c.human_status !== flt) return false;
+        if (q) {
+          const hay = `${c.handle} ${c.name} ${c.contact_tg} ${c.contact_email} ${c.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      document.getElementById("mem_creators").innerHTML = cr.length
+        ? `<table><thead><tr><th>${t("t_handle")}</th><th>${t("t_platform")}</th><th>${t("t_subs")}</th><th>${t("t_med")}</th><th>${t("t_cpm")}</th><th>${t("t_contacts")}</th><th>${t("t_status")}</th></tr></thead><tbody>` +
+          cr.map(c => {
+            const stCls = c.human_status === "approved" ? "b-green" : c.human_status === "blocklisted" ? "b-red" : "b-blue";
+            return `<tr>
+              <td><a href="${esc(c.url)}" target="_blank">${esc(c.handle)}</a></td>
+              <td class="mono">${esc(c.platform)}</td>
+              <td class="mono">${fmtNum(c.subscribers)}</td>
+              <td class="mono">${fmtNum(c.median_views)}</td>
+              <td class="mono">$${Number(c.quoted_cpm_usd || 0).toFixed(1)}</td>
+              <td class="mono">${esc([c.contact_tg, c.contact_email].filter(Boolean).join(" / ") || "-")}</td>
+              <td><span class="badge ${stCls}">${esc(c.human_status)}</span></td>
+            </tr>`;
+          }).join("") + `</tbody></table>`
+        : `<div class="empty">${esc(t("mem_creators_empty"))}</div>`;
+
+      const runs = lastMemoryData.runs || [];
+      document.getElementById("mem_runs").innerHTML = runs.length
+        ? `<table><thead><tr><th>Run ID</th><th>${t("t_niche")}</th><th>${t("t_short")}</th><th>${t("t_block")}</th><th>${t("t_iter")}</th><th>${t("t_status")}</th><th>${t("t_date")}</th></tr></thead><tbody>` +
+          runs.map(r => `<tr>
+            <td class="mono">${esc(r.run_id)}</td>
+            <td>${esc(r.niche)}</td>
+            <td class="mono">${r.shortlist_count}</td>
+            <td class="mono">${r.blocklisted_count}</td>
+            <td class="mono">${r.iterations_run}</td>
+            <td><span class="badge b-blue">${esc(r.status)}</span></td>
+            <td class="mono">${esc((r.created_at || "").slice(0, 19))}</td>
+          </tr>`).join("") + `</tbody></table>`
+        : `<div class="empty">${esc(t("mem_runs_empty"))}</div>`;
+    }
+
+    async function unblock(creatorId) {
+      await fetch("/api/unblock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ creator_id: creatorId }),
+      });
+      showToast(t("toast_unblocked"));
+      loadMemory();
+    }
+
+    async function runEvals() {
+      switchTab("evals");
+      document.getElementById("eval_summary").textContent = "...";
+      const resp = await fetch("/api/evals");
+      lastEvalData = await resp.json();
+      renderEvalTable(lastEvalData);
+      showToast(`Evals: ${lastEvalData.passed}/${lastEvalData.total} PASS`);
+    }
+
+    function renderEvalTable(data) {
+      document.getElementById("eval_summary").textContent =
+        `${data.passed}/${data.total} PASS (evals/eval_report.md)`;
+      document.getElementById("eval_table").innerHTML =
+        `<table><thead><tr><th>${t("t_scenario")}</th><th>${t("t_verdict")}</th><th>${t("t_prec")}</th><th>${t("t_fraud")}</th><th>${t("t_budg")}</th><th>${t("t_iter")}</th><th>${t("t_notes")}</th></tr></thead><tbody>` +
+        data.cases.map(r => `<tr>
+          <td>${esc(r.name)}</td>
+          <td><span class="badge ${r.passed ? "b-green" : "b-red"}">${r.passed ? "PASS" : "FAIL"}</span></td>
+          <td class="mono">${r.precision}%</td>
+          <td class="mono">${r.fraud_catch_rate}%</td>
+          <td class="mono">${r.budget_compliance}%</td>
+          <td class="mono">${r.iterations_run}</td>
+          <td>${esc(r.notes)}</td>
+        </tr>`).join("") + `</tbody></table>`;
+    }
+
+    function downloadCsv() {
+      if (!currentRun) return;
+      window.location.href = "/api/export/" + encodeURIComponent(currentRun.run_id);
+    }
+
+    async function copyDigest() {
+      if (!currentRun || !currentRun.digest) return;
+      await navigator.clipboard.writeText(currentRun.digest);
+      showToast(t("toast_digest"));
+    }
+
+    setLang(lang);
+    loadMemory();
+  </script>
+</body>
+</html>

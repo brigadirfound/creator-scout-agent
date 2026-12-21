@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit, parser, CLI, and web API tests
+        run: python -m unittest discover -s tests -v
+      - name: Run all 5 agent eval benchmarks
+        run: python evals/run_evals.py
+      - name: Verify YouTube & Telegram demo CLI
+        run: |
+          python main.py --demo --platform youtube_shorts --niche gaming --geo RU,KZ,UA --target 4 --db /tmp/ci_yt.db --export-dir /tmp/ci_yt_exp
+          python main.py --demo --platform telegram --niche "ai gaming" --geo RU,KZ --target 3 --max-cpm 15 --db /tmp/ci_tg.db --export-dir /tmp/ci_tg_exp
